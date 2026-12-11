@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ランダム文字列ジェネレーター | ClearString</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b1b32;
+      --muted: #595971;
+      --accent: #5136da;
+      --accent-dark: #4026c2;
+      --line: #e5e2ef;
+      --surface: #fff;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-family: Inter, system-ui, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+      color: var(--ink);
+      background: #f8f7fc;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, p { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .5; }
+    :focus-visible { outline: 3px solid #806af2; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+
+    .site-header { background: #fff; border-bottom: 1px solid var(--line); }
+    .site-header .wrap { display: flex; align-items: center; height: 69px; gap: 11px; }
+    .brand { font-size: 20px; font-weight: 760; letter-spacing: -.045em; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+      background: var(--accent); color: white; font: 700 26px/1 var(--mono);
+    }
+
+    .hero {
+      position: relative; isolation: isolate; overflow: hidden; display: flex;
+      align-items: center; min-height: 219px; padding: 39px 44px; margin: 35px 0 26px;
+      border-radius: 24px; background: #ece8ff; border: 1px solid #e4ddff;
+    }
+    .hero h1 { font-size: clamp(25px, 3.45vw, 46px); line-height: 1.35; letter-spacing: -.055em; font-weight: 800; }
+    .hero h1 span { display: inline-block; }
+    .hero p { margin-top: 14px; color: #4c456a; font-size: 15px; line-height: 1.85; }
+    .hero-art { position: absolute; z-index: -1; right: 25px; top: 0; width: 300px; height: 100%; }
+    .hero-art::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle, #9e8ee9 1px, transparent 1.5px) 0 0 / 15px 15px;
+      mask-image: radial-gradient(ellipse, #000 10%, transparent 72%);
+    }
+    .tile {
+      position: absolute; width: 71px; height: 78px; display: grid; place-items: center;
+      border: 1px solid #d3c8fa; border-radius: 18px; font: 700 35px/1 var(--mono);
+      box-shadow: 0 8px 16px #26135f12;
+    }
+    .tile-first { left: 38px; top: 61px; background: #f8f5ff; color: #7664b8; transform: rotate(-14deg); }
+    .tile-second { left: 105px; top: 87px; background: #dcd3ff; color: #6951b7; transform: rotate(9deg); }
+    .tile-third { left: 179px; top: 48px; background: var(--accent); color: #fff; border-color: var(--accent); transform: rotate(15deg); }
+
+    .workspace { display: grid; grid-template-columns: minmax(330px, .9fr) minmax(0, 1.4fr); gap: 24px; align-items: start; }
+    .card { padding: 25px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 14px #26135f05; }
+    h2 { font-size: 19px; font-weight: 760; letter-spacing: -.025em; }
+    .card-header { min-height: 36px; margin-bottom: 21px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field label, legend, .exclusion-title { font-size: 13px; font-weight: 700; }
+    .field input {
+      width: 100%; height: 42px; display: block; margin-top: 7px; padding: 0 11px;
+      color: var(--ink); background: #fcfbfe; border: 1px solid #dedbea; border-radius: 8px;
+      font: 600 15px var(--mono);
+    }
+    fieldset { min-width: 0; padding: 0; margin: 19px 0; border: 0; }
+    legend { padding: 0; margin-bottom: 8px; }
+    .char-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .char-option {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 37px; padding: 5px 8px;
+      background: #fcfbfe; border: 1px solid #e2dfec; border-radius: 8px;
+      font-size: 12px; font-weight: 650; cursor: pointer;
+    }
+    .char-option:has(input:checked) { background: #f6f3ff; border-color: #ddd4ff; }
+    .char-option input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; }
+    .exclusion { padding: 12px; background: #f7f5ff; border: 1px solid #eae4ff; border-radius: 10px; }
+    .exclusion label { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .switch {
+      appearance: none; flex: 0 0 auto; position: relative; width: 34px; height: 20px; margin: 0;
+      border-radius: 20px; background: #77758a; cursor: pointer;
+    }
+    .switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 14px; border-radius: 100%; background: white; }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::before { transform: translateX(14px); }
+    .excluded-chars { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .excluded-chars code {
+      min-width: 23px; padding: 3px 4px; border-radius: 5px; background: #eae3ff;
+      color: #4c348e; text-align: center; font: 650 13px/1.3 var(--mono);
+    }
+    .exclusion:has(.switch:not(:checked)) .excluded-chars { opacity: .57; }
+
+    .generate {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 44px; margin-top: 17px; padding: 8px 12px;
+      border: 0; border-radius: 9px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 750;
+    }
+    .generate:hover { background: var(--accent-dark); }
+    .generate-symbol { font-size: 19px; line-height: 1; }
+    .error { margin-top: 10px; color: #a32446; font-size: 13px; line-height: 1.6; }
+
+    .copy-all, .copy-one {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 34px; padding: 4px 10px; border: 1px solid #e2dafa; border-radius: 8px;
+      color: #4b30b7; background: #f6f3ff; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .copy-all:hover:not(:disabled), .copy-one:hover { background: #ebe4ff; }
+    .copy-icon { position: relative; display: inline-block; width: 15px; height: 15px; }
+    .copy-icon::before, .copy-icon::after {
+      position: absolute; content: ""; width: 9px; height: 10px;
+      border: 1.4px solid currentColor; border-radius: 2px;
+    }
+    .copy-icon::before { top: 0; left: 1px; }
+    .copy-icon::after { right: 1px; bottom: 0; background: inherit; }
+    .copy-all .copy-icon { background: #f6f3ff; }
+    .copy-one .copy-icon { background: #faf9fd; }
+    .copy-all:hover .copy-icon, .copy-one:hover .copy-icon { background: #ebe4ff; }
+    .result-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .result-row {
+      display: grid; grid-template-columns: 26px minmax(0, 1fr) auto;
+      align-items: center; gap: 9px; min-height: 40px; padding: 2px 5px 2px 11px;
+      background: #faf9fd; border: 1px solid #eeebf5; border-radius: 8px;
+    }
+    .result-index { color: #6b6580; font: 500 12px var(--mono); }
+    .result-text { overflow-wrap: anywhere; font: 650 15px/1.5 var(--mono); letter-spacing: .055em; }
+    .copy-one { width: 32px; min-height: 32px; padding: 0; background: transparent; border-color: transparent; }
+    .result-footer { min-height: 19px; margin-top: 13px; display: flex; flex-wrap: wrap; gap: 3px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .copy-status { color: #4b30b7; }
+    .site-footer { padding: 18px 0 24px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+
+    @media (max-width: 950px) {
+      .hero-art { right: -21px; transform: scale(.78); }
+      .hero { padding-inline: 31px; }
+    }
+    @media (max-width: 740px) {
+      .wrap { width: calc(100% - 32px); }
+      .site-header .wrap { height: 59px; }
+      .hero { min-height: unset; margin: 22px 0 17px; padding: 25px 20px; border-radius: 18px; }
+      .hero h1 { max-width: 100%; }
+      .hero p { margin-top: 9px; font-size: 13px; }
+      .hero-art { display: none; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+      .card { padding: 19px; border-radius: 16px; }
+      .card-header { margin-bottom: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <span class="brand-mark" aria-hidden="true">#</span>
+      <span class="brand">ClearString</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <h1><span>ランダム文字列</span><wbr><span>ジェネレーター</span></h1>
+        <p>「1」と「l」など、見分けにくい文字を除いて生成できます。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="tile tile-first">1</span>
+        <span class="tile tile-second">l</span>
+        <span class="tile tile-third">✓</span>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="card" aria-labelledby="settings-heading">
+        <div class="card-header"><h2 id="settings-heading">生成設定</h2></div>
+        <form id="generator">
+          <div class="field-grid">
+            <div class="field">
+              <label for="length">文字数</label>
+              <input id="length" type="number" inputmode="numeric" min="1" max="128" value="12" required>
+            </div>
+            <div class="field">
+              <label for="quantity">生成件数</label>
+              <input id="quantity" type="number" inputmode="numeric" min="1" max="100" value="6" required>
+            </div>
+          </div>
+          <fieldset>
+            <legend>使用する文字</legend>
+            <div class="char-options">
+              <label class="char-option"><input name="alphabet" type="checkbox" value="upper" checked>英大文字</label>
+              <label class="char-option"><input name="alphabet" type="checkbox" value="lower" checked>英小文字</label>
+              <label class="char-option"><input name="alphabet" type="checkbox" value="digits" checked>数字</label>
+            </div>
+          </fieldset>
+          <div class="exclusion">
+            <label for="exclude">
+              <span class="exclusion-title">見分けにくい文字を除外</span>
+              <input class="switch" id="exclude" type="checkbox" role="switch" aria-describedby="excluded-chars" checked>
+            </label>
+            <div class="excluded-chars" id="excluded-chars" aria-label="除外対象の文字"></div>
+          </div>
+          <button class="generate" type="submit"><span class="generate-symbol" aria-hidden="true">↻</span>文字列を生成</button>
+          <p class="error" id="error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="results-heading">
+        <div class="card-header">
+          <h2 id="results-heading">生成結果</h2>
+          <button type="button" class="copy-all" id="copy-all" disabled>
+            <span class="copy-icon" aria-hidden="true"></span>すべてコピー
+          </button>
+        </div>
+        <ol class="result-list" id="results" role="list"></ol>
+        <div class="result-footer">
+          <p id="result-summary" role="status"></p>
+          <p class="copy-status" id="copy-status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer wrap">文字列の生成はブラウザー内で行われます。</footer>
+
+  <script>
+    const alphabets = {
+      upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      lower: 'abcdefghijklmnopqrstuvwxyz',
+      digits: '0123456789'
+    };
+    const excluded = '0Oo1Il2Z5Ss8B6G9gCcXx';
+    const form = document.querySelector('#generator');
+    const lengthInput = document.querySelector('#length');
+    const quantityInput = document.querySelector('#quantity');
+    const exclusionInput = document.querySelector('#exclude');
+    const error = document.querySelector('#error');
+    const results = document.querySelector('#results');
+    const summary = document.querySelector('#result-summary');
+    const copyStatus = document.querySelector('#copy-status');
+    const copyAll = document.querySelector('#copy-all');
+    let generatedStrings = [];
+
+    const exclusionChips = Array.from(excluded, character => {
+      const chip = document.createElement('code');
+      chip.textContent = character;
+      return chip;
+    });
+    document.querySelector('#excluded-chars').append(...exclusionChips);
+
+    function randomStrings(alphabet, length, quantity) {
+      // Discard the uneven tail so each character has the same probability.
+      const limit = 256 - (256 % alphabet.length);
+      const bytes = new Uint8Array(256);
+      let byteIndex = bytes.length;
+
+      return Array.from({ length: quantity }, () => {
+        let value = '';
+        while (value.length < length) {
+          if (byteIndex === bytes.length) {
+            crypto.getRandomValues(bytes);
+            byteIndex = 0;
+          }
+          const byte = bytes[byteIndex++];
+          if (byte < limit) value += alphabet[byte % alphabet.length];
+        }
+        return value;
+      });
+    }
+
+    async function copy(value, message) {
+      copyStatus.textContent = '';
+      try {
+        await navigator.clipboard.writeText(value);
+        copyStatus.textContent = message;
+        return;
+      } catch {
+        // Embedded previews may restrict access to the Clipboard API.
+      }
+
+      const focused = document.activeElement;
+      const selection = document.createElement('textarea');
+      selection.value = value;
+      selection.readOnly = true;
+      selection.style.cssText = 'position: fixed; inset: 0 auto auto 0; opacity: 0;';
+      document.body.append(selection);
+      selection.select();
+      try {
+        if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+        copyStatus.textContent = message;
+      } catch {
+        copyStatus.textContent = 'コピーできませんでした。文字列を選択してコピーしてください。';
+      } finally {
+        selection.remove();
+        focused?.focus();
+      }
+    }
+
+    function render(value, index) {
+      const row = document.createElement('li');
+      row.className = 'result-row';
+
+      const number = document.createElement('span');
+      number.className = 'result-index';
+      number.textContent = String(index + 1).padStart(2, '0');
+      number.setAttribute('aria-hidden', 'true');
+
+      const code = document.createElement('code');
+      code.className = 'result-text';
+      code.textContent = value;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-one';
+      button.setAttribute('aria-label', (index + 1) + '件目をコピー');
+      button.title = 'コピー';
+      const icon = document.createElement('span');
+      icon.className = 'copy-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      button.append(icon);
+      button.addEventListener('click', () => copy(value, (index + 1) + '件目をコピーしました。'));
+
+      row.append(number, code, button);
+      return row;
+    }
+
+    function generate() {
+      let alphabet = new FormData(form).getAll('alphabet').map(key => alphabets[key]).join('');
+      if (!alphabet.length) {
+        error.hidden = false;
+        error.textContent = '使用する文字を1種類以上選択してください。';
+        form.querySelector('[name="alphabet"]').focus();
+        return;
+      }
+
+      if (exclusionInput.checked) {
+        alphabet = Array.from(alphabet).filter(character => !excluded.includes(character)).join('');
+      }
+
+      error.hidden = true;
+      error.textContent = '';
+      copyStatus.textContent = '';
+      const length = lengthInput.valueAsNumber;
+      const quantity = quantityInput.valueAsNumber;
+      generatedStrings = randomStrings(alphabet, length, quantity);
+      results.replaceChildren(...generatedStrings.map(render));
+      summary.textContent = length + '文字 × ' + quantity + '件';
+      copyAll.disabled = false;
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      generate();
+    });
+    form.addEventListener('change', event => {
+      if (event.target.name === 'alphabet' && event.target.checked) {
+        error.hidden = true;
+        error.textContent = '';
+      }
+    });
+    copyAll.addEventListener('click', () => copy(generatedStrings.join('\n'), 'すべての文字列をコピーしました。'));
+    generate();
+  </script>
+</body>
+</html>
